@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "LearnStack — Tab Keeper for Learning",
+  "description": "Mark tabs you're learning from, file them under topics, and track your progress. Never lose a learning tab to a crash again.",
+  "version": "1.0.0",
+  "permissions": ["storage", "tabs"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Save this tab to LearnStack (Alt+Shift+S)"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Open LearnStack to save the current tab"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

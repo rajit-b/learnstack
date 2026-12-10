@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>LearnStack — Dashboard</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body-font);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .page { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    /* ---------- Header ---------- */
+    header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    header h1 {
+      font-family: var(--display-font);
+      font-size: 34px;
+      font-weight: 700;
+      margin: 0;
+    }
+    header h1 em {
+      font-style: normal;
+      background: linear-gradient(transparent 58%, var(--highlight) 58%, var(--highlight) 94%, transparent 94%);
+      padding: 0 2px;
+    }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .subtle-btn {
+      font: inherit; font-size: 13px;
+      background: none; border: 1px solid var(--line); border-radius: 6px;
+      color: var(--muted); padding: 6px 12px; cursor: pointer;
+    }
+    .subtle-btn:hover { color: var(--ink); border-color: var(--ink); }
+    .subtle-btn:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+
+    /* ---------- Stats strip ---------- */
+    .stats {
+      display: flex; gap: 32px; flex-wrap: wrap;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 2px;
+      margin: 22px 0 10px;
+    }
+    .stat .num { font-family: var(--display-font); font-size: 26px; font-weight: 700; }
+    .stat .lbl { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar { display: flex; gap: 12px; margin: 18px 0 30px; flex-wrap: wrap; }
+    #search {
+      flex: 1; min-width: 220px;
+      padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
+      font: inherit; background: #fff; color: var(--ink);
+    }
+    #search:focus { outline: 2px solid var(--highlight); outline-offset: 1px; }
+    #hideDone { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+
+    /* ---------- Topic sections ---------- */
+    .topic { margin-bottom: 38px; }
+    .topic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+    /* The signature: a highlighter swipe that grows across the topic name
+       as your progress increases. */
+    .topic-name {
+      font-family: var(--display-font);
+      font-size: 23px;
+      font-weight: 700;
+      margin: 0;
+      display: inline;
+      padding: 0 3px;
+      background-image: linear-gradient(transparent 55%, var(--highlight) 55%, var(--highlight) 92%, transparent 92%);
+      background-repeat: no-repeat;
+      background-size: var(--pct, 0%) 100%;
+      transition: background-size 500ms ease;
+    }
+    .topic-meta { font-family: var(--mono-font); font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .topic-meta strong { color: var(--ink); }
+    .topic-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 13px; color: var(--muted); padding: 2px 6px; border-radius: 4px;
+    }
+    .icon-btn:hover { color: var(--ink); background: #fff; }
+    .icon-btn.danger:hover { color: var(--danger); }
+    .icon-btn:focus-visible { outline: 2px solid var(--highlight); }
+
+    .links { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+    .link-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    .link-row input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--done); cursor: pointer; flex: none;
+    }
+    .link-row img.fav { width: 16px; height: 16px; flex: none; }
+    .link-main { min-width: 0; flex: 1; }
+    .link-title { color: var(--ink); text-decoration: none; font-weight: 500; }
+    .link-title:hover { text-decoration: underline; }
+    .link-row.done .link-title {
+      color: var(--muted);
+      text-decoration: line-through;
+      text-decoration-color: var(--done);
+    }
+    .link-host { font-family: var(--mono-font); font-size: 11px; color: var(--muted); margin-left: 8px; }
+    .link-date { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* ---------- Empty state ---------- */
+    .empty {
+      text-align: center; padding: 70px 20px; color: var(--muted);
+      border: 1px dashed var(--line); border-radius: 10px; margin-top: 30px;
+    }
+    .empty h2 { font-family: var(--display-font); color: var(--ink); font-size: 22px; margin: 0 0 8px; }
+    .empty kbd {
+      font-family: var(--mono-font); font-size: 12px;
+      border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+      padding: 1px 6px; background: #fff;
+    }
+
+    footer { margin-top: 50px; font-size: 12px; color: var(--muted); text-align: center; }
+    #importFile { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Learn<em>Stack</em></h1>
+      <div class="header-actions">
+        <button class="subtle-btn" id="exportBtn">Export backup</button>
+        <button class="subtle-btn" id="importBtn">Import backup</button>
+        <input type="file" id="importFile" accept="application/json" />
+      </div>
+    </header>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search your saved links and topics…" />
+      <label id="hideDone"><input type="checkbox" id="hideDoneCheck" /> Hide learned links</label>
+    </div>
+
+    <main id="topics"></main>
+    <footer>Everything is stored locally in your browser. Export a backup now and then.</footer>
+  </div>
+  <script src="store.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

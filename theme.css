@@ -1,0 +1,19 @@
+/* LearnStack design tokens — "study desk" direction.
+   Paper white, ink navy, and a yellow highlighter as the single accent. */
+:root {
+  --paper: #fafaf7;
+  --ink: #1c2733;
+  --muted: #5c6b7a;
+  --line: #e3e4de;
+  --highlight: #ffe95c;   /* the highlighter — used for progress + focus */
+  --done: #2f8f5b;
+  --danger: #b3402e;
+
+  --display-font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono-font: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

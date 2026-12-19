@@ -110,6 +110,52 @@
     .btn.danger:hover { border-color: var(--danger); background: #fff; }
 
     .toast { font-size: 12px; color: var(--done); margin-top: 10px; text-align: center; min-height: 15px; }
+
+    /* AI suggestion panel */
+    .ai-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .ai-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    .ai-head strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .link-btn {
+      border: none; background: none; padding: 0; font: inherit; font-size: 12px;
+      color: var(--muted); border-bottom: 1px solid var(--line); cursor: pointer;
+    }
+    .link-btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
+    .ai-status { font-size: 12px; color: var(--muted); min-height: 15px; }
+    .ai-status.busy::after { content: " ▍"; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .ai-steps { margin-top: 6px; font-size: 12px; }
+    .ai-steps summary { cursor: pointer; color: var(--muted); }
+    .ai-steps ol { margin: 6px 0 0; padding-left: 18px; line-height: 1.4; }
+    .ai-steps li { margin-bottom: 3px; }
+    .ai-thoughts {
+      white-space: pre-wrap; color: var(--muted); font-style: italic;
+      max-height: 90px; overflow-y: auto; margin-top: 6px; border-left: 2px solid var(--line); padding-left: 8px;
+    }
+    .ai-thoughts:empty { display: none; }
+    .ai-choices { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .ai-choice {
+      text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--paper); font: inherit; color: var(--ink); cursor: pointer;
+    }
+    .ai-choice:hover { border-color: var(--ink); }
+    .ai-choice[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--highlight); background: #fff; }
+    .ai-choice .name { font-weight: 600; }
+    .ai-choice .tag {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 6px;
+      padding: 1px 5px; border-radius: 3px; background: var(--line); color: var(--muted);
+    }
+    .ai-choice .tag.new { background: var(--highlight); color: var(--ink); }
+    .ai-choice .why { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .ai-error { font-size: 12px; color: var(--danger); margin-top: 6px; white-space: pre-wrap; }
+    .ai-error:empty { display: none; }
+    .ai-notes { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .ai-notes:empty { display: none; }
   </style>
 </head>
 <body>
@@ -129,6 +175,21 @@
 
     <!-- Save form (shown when tab is not yet saved) -->
     <div id="saveForm" hidden>
+      <div class="ai-box" id="aiBox">
+        <div class="ai-head">
+          <strong>Suggested topic</strong>
+          <button class="link-btn" id="aiRetry" hidden>Ask again</button>
+        </div>
+        <div class="ai-status" id="aiStatus" aria-live="polite"></div>
+        <details class="ai-steps" id="aiStepsWrap" open hidden>
+          <summary>How Gemini decided</summary>
+          <div class="ai-thoughts" id="aiThoughts"></div>
+          <ol id="aiSteps"></ol>
+        </details>
+        <div class="ai-choices" id="aiChoices" role="radiogroup" aria-label="Suggested topics"></div>
+        <div class="ai-notes" id="aiNotes"></div>
+        <div class="ai-error" id="aiError"></div>
+      </div>
       <label for="topicSelect">File under topic</label>
       <select id="topicSelect"></select>
       <div id="newTopicRow">
@@ -151,6 +212,9 @@
     <div class="toast" id="toast"></div>
   </div>
   <script src="store.js"></script>
+  <script src="env.js"></script>
+  <script src="schema.js"></script>
+  <script src="gemini.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

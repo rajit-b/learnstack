@@ -10,6 +10,20 @@ A minimal Chrome extension for people who learn through open tabs. Mark a tab as
 4. Click **Load unpacked** and select the `learnstack` folder.
 5. (Optional) Pin the LearnStack icon via the puzzle-piece menu.
 
+## AI topic suggestions (Gemini)
+
+When you open the popup on an unsaved tab, LearnStack sends the page's URL, title, description, headings and the first ~2,000 characters of text, plus your existing topic names and ids, to Google's `gemini-flash-lite-latest` model. Gemini streams back its reasoning (shown under **How Gemini decided**) and then 1–3 topic options: existing topics, or a new one when nothing fits. Click an option to fill the form, then **Save tab for learning**. You can still pick any topic by hand.
+
+Setup:
+
+1. Copy `.env.example` to `.env` in the extension folder.
+2. Set `GEMINI_API_KEY=` to your key from [Google AI Studio](https://aistudio.google.com/apikey).
+3. Reload the extension on `chrome://extensions`.
+
+Gemini's answer must be JSON that passes the schema in `schema.js` (`SUGGESTION_SCHEMA`) before anything is shown. A response that fails validation is rejected and the errors are shown in the popup.
+
+**Security note:** `.env` lives inside the extension folder, so anyone with a copy of the extension can read the key. It is fine for your own unpacked install. Don't publish or share a copy that contains `.env`. `.env` is listed in `.gitignore`.
+
 ## Using it
 
 - On any tab worth keeping, press **Alt+Shift+S** or click the toolbar icon.
@@ -28,9 +42,12 @@ Everything lives in `chrome.storage.local` under one key (`learnstack_v1`) — n
 
 ## Files
 
-- `manifest.json` — Manifest V3 config (permissions: `storage`, `tabs`)
+- `manifest.json` — Manifest V3 config (permissions: `storage`, `tabs`, `activeTab`, `scripting`; host: `generativelanguage.googleapis.com`)
 - `popup.html/js` — quick-save UI on the current tab
 - `dashboard.html/js` — full topic/progress view
 - `background.js` — service worker that keeps the toolbar badge in sync
+- `env.js` — reads `.env` from the extension folder at runtime (no build step)
+- `schema.js` — JSON Schema for Gemini's response + a small CSP-safe validator
+- `gemini.js` — streaming Gemini client, schema validation, matching to real topics
 - `store.js` — shared storage layer (the only place that touches data)
 - `theme.css` — shared design tokens

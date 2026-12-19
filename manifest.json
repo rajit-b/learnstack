@@ -2,8 +2,16 @@
   "manifest_version": 3,
   "name": "LearnStack — Tab Keeper for Learning",
   "description": "Mark tabs you're learning from, file them under topics, and track your progress. Never lose a learning tab to a crash again.",
-  "version": "1.0.0",
-  "permissions": ["storage", "tabs"],
+  "version": "2.0.0",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Save this tab to LearnStack (Alt+Shift+S)"

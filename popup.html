@@ -156,6 +156,16 @@
     .ai-error:empty { display: none; }
     .ai-notes { font-size: 11px; color: var(--muted); margin-top: 6px; }
     .ai-notes:empty { display: none; }
+
+    /* Study note written by the agent */
+    #noteSteps li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note { line-height: 1.45; overflow-wrap: anywhere; }
+    .note p { margin: 6px 0; }
+    .note h2 { font-family: var(--display-font); font-size: 15px; margin: 12px 0 2px; }
+    .note blockquote {
+      margin: 4px 0; padding-left: 8px; border-left: 2px solid var(--highlight);
+      font-size: 12px; color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -203,6 +213,19 @@
     <div id="savedState" hidden>
       <p class="saved-box">This tab is already saved under
         <span class="saved-note" id="savedTopicName"></span>.</p>
+      <div class="ai-box">
+        <div class="ai-head">
+          <strong>Study note</strong>
+          <button class="link-btn" id="noteBtn" hidden></button>
+        </div>
+        <div class="ai-status" id="noteStatus" aria-live="polite"></div>
+        <details class="ai-steps" id="noteStepsWrap" hidden>
+          <summary>What the agent did</summary>
+          <ol id="noteSteps"></ol>
+        </details>
+        <div class="ai-error" id="noteError"></div>
+        <div class="note" id="noteBody"></div>
+      </div>
       <div class="row">
         <button class="btn secondary" id="markDoneBtn">Mark as learned</button>
         <button class="btn danger" id="removeBtn">Remove</button>

@@ -88,6 +88,28 @@
     .icon-btn.danger:hover { color: var(--danger); }
     .icon-btn:focus-visible { outline: 2px solid var(--highlight); }
 
+    .notes-btn { white-space: nowrap; }
+    .notes-btn[aria-expanded="true"] { color: var(--ink); background: var(--highlight); }
+    .notes-btn:disabled { opacity: 0.55; cursor: default; background: none; color: var(--muted); }
+
+    /* ---------- Study notes for a topic ---------- */
+    .topic-notes { margin-top: 12px; overflow-wrap: anywhere; }
+    .note {
+      background: #fff; border: 1px solid var(--line); border-radius: 8px;
+      padding: 16px 18px; margin-bottom: 10px;
+    }
+    .note-bar { float: right; display: flex; align-items: center; gap: 4px; margin-left: 12px; }
+    .note-status { font-family: var(--mono-font); font-size: 11px; color: var(--muted); margin-right: 4px; }
+    .note-status.kept { color: var(--done); }
+    .note h3 { font-size: 15px; margin: 0 0 6px; }
+    .note h4 { font-family: var(--display-font); font-size: 16px; margin: 14px 0 2px; }
+    .note p { margin: 0; }
+    .note blockquote {
+      margin: 6px 0 0; padding-left: 10px;
+      border-left: 3px solid var(--highlight);
+      color: var(--muted); font-size: 13px;
+    }
+
     .links { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
     .link-row {
       display: flex; align-items: center; gap: 12px;
@@ -107,6 +129,8 @@
       text-decoration-color: var(--done);
     }
     .link-host { font-family: var(--mono-font); font-size: 11px; color: var(--muted); margin-left: 8px; }
+    .run { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .run.problem { color: var(--danger); }
     .link-date { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
     /* ---------- Empty state ---------- */
@@ -139,7 +163,7 @@
     <div class="stats" id="stats"></div>
 
     <div class="toolbar">
-      <input type="search" id="search" placeholder="Search your saved links and topics…" />
+      <input type="search" id="search" placeholder="Search your links, topics and notes…" />
       <label id="hideDone"><input type="checkbox" id="hideDoneCheck" /> Hide learned links</label>
     </div>
 

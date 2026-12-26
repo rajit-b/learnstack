@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LearnStack — Tab Keeper for Learning",
   "description": "Mark tabs you're learning from, file them under topics, and track your progress. Never lose a learning tab to a crash again.",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "permissions": [
     "storage",
     "tabs",

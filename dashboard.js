@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id);
-let state = { search: "", hideDone: false };
+// openNotes holds the ids of topics whose notes are showing, so a redraw keeps them open.
+let state = { search: "", hideDone: false, openNotes: new Set() };
+
+let anyWorking = false; // is the agent writing a note right now?
 
 function fmtDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -11,6 +14,9 @@ function host(url) {
 
 async function render() {
   const data = await Store.load();
+  const notes = await Store.getNotes(data.links.map((l) => l.id));
+  const runs = await Store.getRuns(data.links.map((l) => l.id));
+  anyWorking = Object.values(runs).some((r) => r.state === "working");
   renderStats(data);
 
   const container = $("topics");
@@ -28,6 +34,7 @@ async function render() {
   }
 
   const q = state.search.toLowerCase();
+  const noteMatches = (link) => q !== "" && noteText(notes[link.id]).toLowerCase().includes(q);
 
   // Sort topics: least-complete first (things you're actively learning float up).
   const topics = [...data.topics].sort((a, b) => {
@@ -44,12 +51,16 @@ async function render() {
     if (q) {
       const topicMatches = topic.name.toLowerCase().includes(q);
       if (!topicMatches) links = links.filter((l) =>
-        (l.title || "").toLowerCase().includes(q) || l.url.toLowerCase().includes(q));
+        (l.title || "").toLowerCase().includes(q) || l.url.toLowerCase().includes(q) || noteMatches(l));
       if (!topicMatches && links.length === 0) continue;
     }
     if (state.hideDone) links = links.filter((l) => !l.done);
 
     const prog = Store.progressFor(data, topic.id);
+    const linksWithNotes = links.filter((l) => notes[l.id]);
+    // A search that matches a note's text opens the notes, so you can see why it matched.
+    const notesOpen =
+      linksWithNotes.length > 0 && (state.openNotes.has(topic.id) || linksWithNotes.some(noteMatches));
     const section = document.createElement("section");
     section.className = "topic";
     section.innerHTML = `
@@ -57,9 +68,16 @@ async function render() {
         <h2 class="topic-name" style="--pct:${prog.pct}%">${escapeHtml(topic.name)}</h2>
         <span class="topic-meta"><strong>${prog.pct}%</strong> · ${prog.done}/${prog.total} learned</span>
         <span class="topic-actions">
+          <button class="icon-btn notes-btn" data-notes="${topic.id}"
+                  aria-expanded="${notesOpen}" aria-controls="notes-${escapeAttr(topic.id)}"
+                  title="${linksWithNotes.length ? "Show or hide this topic's notes" : "No notes to show"}"
+                  ${linksWithNotes.length ? "" : "disabled"}>notes (${linksWithNotes.length})</button>
           <button class="icon-btn" data-rename="${topic.id}" title="Rename topic">rename</button>
           <button class="icon-btn danger" data-deltopic="${topic.id}" title="Delete topic and its links">delete</button>
         </span>
+      </div>
+      <div class="topic-notes" id="notes-${escapeAttr(topic.id)}" ${notesOpen ? "" : "hidden"}>
+        ${linksWithNotes.map((l) => noteHtml(l, notes[l.id])).join("")}
       </div>
       <ul class="links"></ul>`;
 
@@ -76,12 +94,53 @@ async function render() {
           <a class="link-title" href="${escapeAttr(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.title)}</a>
           <span class="link-host">${escapeHtml(host(link.url))}</span>
         </span>
+        ${runHtml(link, runs[link.id], notes[link.id])}
         <span class="link-date">${fmtDate(link.addedAt)}</span>
         <button class="icon-btn danger" data-dellink="${link.id}" title="Delete link">✕</button>`;
       ul.appendChild(li);
     }
     container.appendChild(section);
   }
+}
+
+// What the agent is doing for this link, if there is anything to say.
+function runHtml(link, run, note) {
+  if (run?.state === "working") return `<span class="run">writing note…</span>`;
+  if (run?.state !== "failed" && run?.state !== "interrupted") {
+    // Links saved before version 3 (or whose note was discarded) have no note yet.
+    return note ? "" : `<button class="icon-btn" data-regennote="${escapeAttr(link.id)}" title="Open the page to write a study note">write note</button>`;
+  }
+  return `
+    <span class="run problem" title="${escapeAttr(run.error)}">note ${run.state}</span>
+    <button class="icon-btn" data-regennote="${escapeAttr(link.id)}" title="Open the page to try again">retry</button>`;
+}
+
+// Everything in a note that search looks through.
+function noteText(note) {
+  if (!note) return "";
+  return [note.summary, ...note.concepts.flatMap((c) => [c.name, c.explanation, c.quote])].join("\n");
+}
+
+// Page and AI text is escaped, so it can only ever appear as text.
+function noteHtml(link, note) {
+  const concepts = note.concepts.map((c) => `
+    <h4>${escapeHtml(c.name)}</h4>
+    <p>${escapeHtml(c.explanation)}</p>
+    <blockquote>${escapeHtml(c.quote)}</blockquote>`).join("");
+  const id = escapeAttr(link.id);
+  const kept = note.status === "kept";
+  return `
+    <article class="note">
+      <div class="note-bar">
+        <span class="note-status${kept ? " kept" : ""}">${kept ? "Kept ✓" : "Draft"}</span>
+        ${kept ? "" : `<button class="icon-btn" data-keepnote="${id}" title="Keep this note, so the agent can build on it">keep</button>`}
+        <button class="icon-btn" data-regennote="${id}" title="Open the page to write this note again">regenerate</button>
+        <button class="icon-btn danger" data-discardnote="${id}" title="Delete this note but keep the link">discard</button>
+      </div>
+      <h3><a class="link-title" href="${escapeAttr(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.title)}</a></h3>
+      <p>${escapeHtml(note.summary)}</p>
+      ${concepts}
+    </article>`;
 }
 
 function renderStats(data) {
@@ -105,6 +164,34 @@ function escapeAttr(s = "") { return escapeHtml(s); }
 document.addEventListener("click", async (e) => {
   const t = e.target;
   if (t.dataset.toggle) { await Store.toggleDone(t.dataset.toggle); render(); }
+  if (t.dataset.notes) {
+    const id = t.dataset.notes;
+    const open = $("notes-" + id).hidden;
+    if (open) state.openNotes.add(id); else state.openNotes.delete(id);
+    t.setAttribute("aria-expanded", open);
+    $("notes-" + id).hidden = !open;
+  }
+  if (t.dataset.keepnote) { await Store.keepNote(t.dataset.keepnote); render(); }
+  if (t.dataset.discardnote) {
+    if (confirm("Discard this note? The link stays saved. This can't be undone.")) {
+      await Store.deleteNotes([t.dataset.discardnote]); render();
+    }
+  }
+  if (t.dataset.regennote) {
+    // The page's text isn't stored, so the agent has to read the page again.
+    const data = await Store.load();
+    const link = data.links.find((l) => l.id === t.dataset.regennote);
+    if (!link) return;
+    const note = await Store.getNote(link.id);
+    const run = await Store.getRun(link.id);
+    if (run?.state === "working") { alert("The agent is already writing this note."); return; }
+    const stopped = run?.state === "failed" || run?.state === "interrupted";
+    const button = stopped ? "Try again" : note ? "Write again" : "Write note"; // the button's name in the popup
+    if (confirm(
+      `This opens the page in a new tab. Once it has loaded, click the LearnStack icon and choose "${button}".` +
+      (note ? "\n\nThis note stays until the new one is ready, then the new one replaces it as a draft." : "")
+    )) chrome.tabs.create({ url: link.url });
+  }
   if (t.dataset.dellink) {
     if (confirm("Delete this link from LearnStack?")) {
       await Store.deleteLink(t.dataset.dellink); render();
@@ -131,7 +218,7 @@ $("hideDoneCheck").addEventListener("change", (e) => { state.hideDone = e.target
 
 // ---- Backup ----
 $("exportBtn").addEventListener("click", async () => {
-  const data = await Store.load();
+  const data = await Store.exportData();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -148,12 +235,7 @@ $("importFile").addEventListener("change", async (e) => {
     const incoming = JSON.parse(await file.text());
     if (!Array.isArray(incoming.topics) || !Array.isArray(incoming.links)) throw new Error();
     if (confirm("Merge this backup into your current data?")) {
-      const data = await Store.load();
-      const topicIds = new Set(data.topics.map((t) => t.id));
-      const linkUrls = new Set(data.links.map((l) => Store.normalizeUrl(l.url)));
-      for (const t of incoming.topics) if (!topicIds.has(t.id)) data.topics.push(t);
-      for (const l of incoming.links) if (!linkUrls.has(Store.normalizeUrl(l.url))) data.links.push(l);
-      await Store.save(data);
+      await Store.importData(incoming);
       render();
     }
   } catch {
@@ -164,5 +246,10 @@ $("importFile").addEventListener("change", async (e) => {
 
 // Live-refresh if the popup saves something while dashboard is open.
 chrome.storage.onChanged.addListener(() => render());
+
+// Wakes the background worker, so a run that Chrome stopped is shown as interrupted.
+const checkRuns = () => chrome.runtime.sendMessage({ type: "checkRuns" }).catch(() => {});
+checkRuns();
+setInterval(() => { if (anyWorking) checkRuns(); }, 5000);
 
 render();

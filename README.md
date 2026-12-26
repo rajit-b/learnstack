@@ -49,7 +49,7 @@ A topic suggestion is one question and one answer. A note is written by an **age
 goal ──> Gemini picks a tool ──> our code runs it ──> result added to memory ──┐
               ^                                                               │
               └───────────────────────────────────────────────────────────────┘
-         stops when a draft is accepted, or after 8 turns
+         stops when a draft is accepted, or after 6 turns
 ```
 
 | Tool | What it does |

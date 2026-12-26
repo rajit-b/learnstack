@@ -22,7 +22,13 @@ async function init() {
 
   $("topicSelect").addEventListener("change", toggleNewTopicRow);
   savedLink = await Store.findLinkByUrl(tab.url);
-  savedLink ? showSavedState() : showSaveForm();
+  if (savedLink) {
+    showSavedState();
+    await chrome.runtime.sendMessage({ type: "checkRuns" }).catch(() => {}); // spot interrupted runs first
+    drawNotePanel();
+  } else {
+    showSaveForm();
+  }
 }
 
 async function showSaveForm() {
@@ -218,6 +224,80 @@ $("topicSelect").addEventListener("change", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Study note (written by the agent in background.js)
+// ---------------------------------------------------------------------------
+
+function element(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text; // plain text only: the AI's words never run as HTML
+  return el;
+}
+
+// Draws the note panel from storage. The agent runs in background.js and writes its
+// progress there, so this works the same whether the popup stayed open or was reopened.
+let shownRunState = null;
+
+async function drawNotePanel() {
+  const link = savedLink;
+  if (!link) return;
+  const note = await Store.getNote(link.id);
+  const run = await Store.getRun(link.id);
+  if (savedLink?.id !== link.id) return; // removed while loading
+
+  const working = run?.state === "working";
+  const stopped = run?.state === "failed" || run?.state === "interrupted";
+
+  $("noteStatus").classList.toggle("busy", working);
+  $("noteStatus").textContent = working
+    ? `Writing at least ${MIN_NOTE_DRAFTS} drafts. You can close this popup.`
+    : note
+      ? `Quotes checked against the page ✓${note.iterations ? ` · ${note.iterations} drafts` : ""}`
+      : "No note for this page yet.";
+
+  $("noteBtn").hidden = working;
+  $("noteBtn").textContent = stopped ? "Try again" : note ? "Write again" : "Write note";
+  $("noteError").textContent = stopped ? run.error : "";
+
+  // Steps of a finished run only make sense next to the note they produced.
+  const steps = run && (note || run.state !== "done") ? run.steps : [];
+  $("noteSteps").replaceChildren(...steps.map((text) => element("li", text)));
+  $("noteStepsWrap").hidden = steps.length === 0;
+  if (run?.state !== shownRunState) $("noteStepsWrap").open = working; // else leave it as the user set it
+  shownRunState = run?.state;
+
+  $("noteBody").replaceChildren();
+  if (!note || working) return;
+  $("noteBody").append(element("p", note.summary));
+  for (const c of note.concepts) {
+    $("noteBody").append(element("h2", c.name), element("p", c.explanation), element("blockquote", c.quote));
+  }
+}
+
+// Asks the background worker to run the agent, and doesn't wait for it to finish.
+async function writeNote() {
+  $("noteBtn").hidden = true;
+  $("noteError").textContent = "";
+  $("noteStatus").textContent = "Starting…";
+  try {
+    await chrome.runtime.sendMessage({ type: "writeNote", linkId: savedLink.id, tabId: currentTab.id });
+  } catch {
+    await drawNotePanel();
+    $("noteError").textContent = "The agent couldn't start. Reload the extension and try again.";
+  }
+}
+
+chrome.storage.onChanged.addListener((changes) => {
+  if (savedLink && (changes[NOTE_PREFIX + savedLink.id] || changes[RUN_PREFIX + savedLink.id])) drawNotePanel();
+});
+
+// If Chrome stops the worker while we watch, this wakes it and the run becomes "interrupted".
+setInterval(() => {
+  if (shownRunState === "working") chrome.runtime.sendMessage({ type: "checkRuns" }).catch(() => {});
+}, 5000);
+
+$("noteBtn").addEventListener("click", writeNote);
+
+// ---------------------------------------------------------------------------
 
 $("saveBtn").addEventListener("click", async () => {
   let topicId = $("topicSelect").value;
@@ -239,6 +319,7 @@ $("saveBtn").addEventListener("click", async () => {
   });
   chrome.runtime.sendMessage({ type: "refreshBadge", tabId: currentTab.id });
   $("toast").textContent = "Saved ✓ — it will survive any crash or restart.";
+  writeNote(); // the link is already safe, whatever happens here
   showSavedState();
 });
 
@@ -249,7 +330,7 @@ $("markDoneBtn").addEventListener("click", async () => {
 });
 
 $("removeBtn").addEventListener("click", async () => {
-  await Store.deleteLink(savedLink.id);
+  await Store.deleteLink(savedLink.id); // the background worker sees this and stops any run
   savedLink = null;
   chrome.runtime.sendMessage({ type: "refreshBadge", tabId: currentTab.id });
   $("toast").textContent = "Removed from LearnStack.";

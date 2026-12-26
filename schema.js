@@ -1,9 +1,9 @@
-// LearnStack — JSON Schema for Gemini topic suggestions, plus a small validator.
+// LearnStack — JSON Schemas for topic suggestions and study notes, plus a small validator.
 //
 // Why a hand-written validator: libraries like Ajv compile schemas with
 // `new Function`, which Manifest V3's content security policy blocks, and this
 // project has no build step to precompile them. The validator below covers the
-// JSON Schema (draft 2020-12) keywords this schema uses:
+// JSON Schema (draft 2020-12) keywords these schemas use:
 //   type (incl. arrays of types), const, enum, properties, required,
 //   additionalProperties:false, items, minItems, maxItems,
 //   minLength, maxLength, pattern, format:"uri", minimum, maximum.
@@ -82,6 +82,39 @@ const SUGGESTION_SCHEMA = {
             minLength: 1,
             maxLength: 300,
           },
+        },
+      },
+    },
+  },
+};
+
+// The finished JSON the note agent hands to the storage layer.
+// The agent must write at least this many drafts before one can be accepted.
+const MIN_NOTE_DRAFTS = 3;
+
+const NOTE_SCHEMA = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "learnstack/note.v1",
+  title: "LearnStack study note",
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "iterations", "summary", "concepts"],
+  properties: {
+    version: { type: "integer", const: 1 },
+    iterations: { type: "integer", description: "How many drafts the agent wrote.", minimum: MIN_NOTE_DRAFTS },
+    summary: { type: "string", minLength: 1 },
+    concepts: {
+      type: "array",
+      minItems: 3,
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "explanation", "quote"],
+        properties: {
+          name: { type: "string", minLength: 1 },
+          explanation: { type: "string", minLength: 1 },
+          quote: { type: "string", description: "Copied word for word from the page.", minLength: 1 },
         },
       },
     },
@@ -196,9 +229,12 @@ const SchemaValidator = {
 };
 
 SchemaValidator.assertSupported(SUGGESTION_SCHEMA);
+SchemaValidator.assertSupported(NOTE_SCHEMA);
 
 if (typeof self !== "undefined") {
   self.SUGGESTION_SCHEMA = SUGGESTION_SCHEMA;
+  self.NOTE_SCHEMA = NOTE_SCHEMA;
+  self.MIN_NOTE_DRAFTS = MIN_NOTE_DRAFTS;
   self.SchemaValidator = SchemaValidator;
 }
-if (typeof module !== "undefined") module.exports = { SUGGESTION_SCHEMA, SchemaValidator };
+if (typeof module !== "undefined") module.exports = { SUGGESTION_SCHEMA, NOTE_SCHEMA, MIN_NOTE_DRAFTS, SchemaValidator };
